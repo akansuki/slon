@@ -2,8 +2,9 @@ name: Release
 
 # Push a tag that matches the version in src-tauri/tauri.conf.json:
 #   git tag v0.1.0 && git push origin v0.1.0
-# The installers are built on a Windows runner and attached to a DRAFT release,
-# so nothing is public until you review the assets and press Publish.
+# The Windows installers and the macOS disk image are built on their own runners and
+# attached to one DRAFT release, so nothing is public until you review the assets and
+# press Publish.
 on:
   push:
     tags: ['v*']
@@ -13,7 +14,24 @@ permissions:
 
 jobs:
   release:
-    runs-on: windows-latest
+    name: ${{ matrix.name }}
+    strategy:
+      # One at a time: started together, each job can miss the other's draft and make its own.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            targets: ''
+            args: ''
+          # One disk image for Apple Silicon and Intel. Signed ad hoc (signingIdentity "-"
+          # in tauri.conf.json), which Apple Silicon needs to run it at all; not notarized.
+          - name: macOS
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -34,6 +52,8 @@ jobs:
           node-version: 20
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
 
@@ -41,6 +61,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          args: ${{ matrix.args }}
           tagName: ${{ github.ref_name }}
           releaseName: Slon ${{ github.ref_name }}
           releaseDraft: true
@@ -58,13 +79,22 @@ jobs:
 
             ---
 
-            **Windows 10 or later, 64-bit.**
+            ### Windows 10 or later, 64-bit
 
             - The **`-setup.exe`** below installs for the current user and needs no admin rights. Use this one.
             - The **`.msi`** installs per machine and needs admin rights. For managed rollouts.
 
-            The binaries are not code-signed, so Windows SmartScreen warns on first run:
+            The installers are not code-signed, so Windows SmartScreen warns on first run:
             choose **More info** then **Run anyway**.
 
             The WebView2 runtime ships with Windows 11, and with Edge on Windows 10.
             The installer fetches it if it is missing, which is the one step that needs internet.
+
+            ### macOS 13 or later, Apple Silicon and Intel
+
+            Open the **`_universal.dmg`** below and drag Slon to Applications.
+
+            The app is not notarized by Apple, so macOS blocks it the first time. Open it once,
+            dismiss the warning, then go to **System Settings > Privacy & Security** and choose
+            **Open Anyway**. After an update, macOS may also ask again before Slon can read a
+            password you saved in the Keychain.

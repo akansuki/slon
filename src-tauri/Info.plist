@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Shown when macOS asks whether Slon may reach a server on the local network. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Slon connects to the PostgreSQL servers you choose, including ones on your local network.</string>
+</dict>
+</plist>

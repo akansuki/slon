@@ -29,7 +29,7 @@ like libpq's modes of the same name (so self-signed servers work). `verify-ca` c
 certificate chains to a trusted CA; `verify-full` also checks that it was issued for the host name you
 typed (use the name in the certificate, not an IP, unless the certificate lists the IP). Trusted CAs
 come from the PEM file you choose (needed for private CAs and AWS RDS: `global-bundle.pem`), or, when the
-field is empty, from the operating system's store (Windows certificate store on Windows), like libpq's
+field is empty, from the operating system's store (Windows certificate store, macOS Keychain), like libpq's
 `sslrootcert=system`. Both verifying modes refuse to fall back to plain text. Errors say what is wrong
 ("not signed by a CA you trust", "not issued for '<host>'", expired) and what to do about it.
 Not supported yet: client certificates, CRL/OCSP revocation checks.
@@ -75,15 +75,24 @@ never leaves the query area under 360 px, and is remembered in the webview's loc
 unavailable the app starts at the default width).
 
 **Saved connections.** Settings (name, host, port, database, user, SSL mode, last-used time) live in
-`profiles.json` in the app's config folder (`%APPDATA%\dev.slon.app` on Windows). A password is only stored
+`profiles.json` in the app's config folder (`%APPDATA%\dev.slon.app` on Windows, `~/Library/Application Support/dev.slon.app` on macOS). A password is only stored
 if you tick *Remember the password*, and then it goes to the operating system's credential store
-(Windows Credential Manager, entry `slon` / `connection:<id>`), never into the file. The UI only ever
+(Windows Credential Manager or macOS Keychain, entry `slon` / `connection:<id>`), never into the file. The UI only ever
 learns *whether* a password is saved. A blank password field means "use the saved one", but only while
 host, port and user still match the profile, so editing the host cannot send the saved password
 somewhere else. Saving changes the password and the file together: if the file write fails the
 credential is rolled back. A damaged or newer-format `profiles.json` is reported and left untouched,
 never overwritten. Debug builds honour `SLON_MEMORY_SECRETS=1` to keep passwords in memory (used by
 the end-to-end test so it never touches a real vault).
+
+**macOS.** One code base, with the differences in two places: `src/lib/platform.ts` (UI) and
+`src-tauri/src/macos.rs` (shell). Shortcuts use Command, and *only* Command: Ctrl+A, Ctrl+H, Ctrl+T and others
+are the system's text-editing keys and stay with the editor. History is ⌘Y because ⌘H hides the app. The menu
+bar is Tauri's default without *Close Window*, which owns ⌘W and would quit the app when the page does not get
+the key first. The system's smart dashes and quotes are switched off for the app, since they can turn `--` into
+a dash and `'` into a curly quote inside SQL. The app is signed ad hoc and not notarized: Apple Silicon refuses
+unsigned code altogether, while Gatekeeper still wants a one-time approval. An ad-hoc signature changes with
+every build, so the Keychain may ask again after an update before it hands over a saved password.
 
 **Copying.** Click a cell, drag or Shift+click / Shift+arrows for a block, click a row number for whole
 rows, Ctrl+A for everything. Ctrl+C copies tab-separated text that pastes straight into Excel (values with

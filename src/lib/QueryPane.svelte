@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte';
   import MessagesView from './MessagesView.svelte';
   import { hasWarning } from './messages';
+  import { shortcut } from './platform';
   import PlanView from './PlanView.svelte';
   import { app, type QueryTab } from './store.svelte';
 
@@ -128,7 +129,7 @@
 
 <div class="pane" bind:this={pane}>
   <div class="toolbar">
-    <button class="primary" onclick={run} disabled={tab.status !== 'idle'} title={'Run\nCtrl+Enter or F5. Runs the selection if there is one.'}>
+    <button class="primary" onclick={run} disabled={tab.status !== 'idle'} title={`Run\n${shortcut('Mod+Enter')} or F5. Runs the selection if there is one.`}>
       <Icon name="play" size={14} /><span class="label">Run</span>
     </button>
     <button onclick={() => tab.cancel()} disabled={!running} title={'Cancel\nStop the running query.'}>
@@ -177,7 +178,7 @@
       onclick={() => (tab.editMode = !tab.editMode)}
       disabled={!anyEditable || running}
       title={`${tab.editMode ? 'Editing' : 'Edit'}\n${
-        anyEditable ? 'Let cells be edited: double-click a cell, Enter saves, Ctrl+0 sets NULL.' : editReason
+        anyEditable ? `Let cells be edited: double-click a cell, Enter saves, ${shortcut('Mod+0')} sets NULL.` : editReason
       }`}
       data-testid="edit-mode"
     >
@@ -321,7 +322,7 @@
       <span>{duration(tab.elapsedMs)}</span>
     {/if}
     <span class="spacer"></span>
-    <span class="hintkeys">Ctrl+Enter runs · a selection runs alone</span>
+    <span class="hintkeys">{shortcut('Mod+Enter')} runs · a selection runs alone</span>
   </div>
 </div>
 

@@ -1,4 +1,4 @@
-# Slon: status and decisions (2026-10-15)
+# Slon: status and decisions (2026-12-29)
 
 Source of truth: this file in the repo. Why things work the way they do: [DESIGN.md](DESIGN.md). A copy is kept in the claude.ai Project "Rewrite pgAdmin in Rust" (`claude/slon-status.md`).
 
@@ -6,7 +6,7 @@ Formerly codenamed pgrs; renamed to **Slon** (Serbian for "elephant", the Postgr
 GitHub / npm / crates.io: no GUI client with that name; NinoFloris/Slon is a .NET Postgres protocol library, npm has an empty
 `slon` package. No trademark search done.
 
-Lightweight pgAdmin alternative: Rust backend, TypeScript (Svelte 5) frontend, Tauri 2, targets Windows (WebView2).
+Lightweight pgAdmin alternative: Rust backend, TypeScript (Svelte 5) frontend, Tauri 2, targets Windows (WebView2) and, from 0.4.0, macOS 13+ (WebKit).
 
 ## Rename notes (pgrs -> slon)
 - Renamed: app/product name, binary and lib (`slon`, `slon_lib`), bundle identifier `dev.slon.app`, Credential Manager service
@@ -15,6 +15,16 @@ Lightweight pgAdmin alternative: Rust backend, TypeScript (Svelte 5) frontend, T
 - No migration, on purpose: saved connections lived in `%APPDATA%\dev.pgrs.app` and passwords under the Credential Manager
   service `pgrs`; the renamed app starts empty (old data can be deleted or copied to `%APPDATA%\dev.slon.app\`; old passwords must be re-entered).
 - E2E: fixed a race in the TLS check (first `idle()` can win against the Run click), now waits for the result row.
+
+## macOS (0.4.0)
+- One universal disk image (Apple Silicon + Intel), signed ad hoc, not notarized: the person approves it once in
+  System Settings > Privacy & Security. Keychain may ask again after an update (the ad-hoc signature changes per build).
+- UI differences are in `src/lib/platform.ts` (Command only, history on Cmd+Y, names of the system stores); the shell's are in
+  `src-tauri/src/macos.rs` (menu without *Close Window*, smart dashes and quotes off) and `src-tauri/Info.plist`.
+- **Not yet run on a Mac.** Written and tested on Linux; the `macos` CI job is the first to compile it for macOS. To try by hand:
+  first open past Gatekeeper, save a connection with its password and reconnect after a restart, Cmd+T / Cmd+W / Cmd+Y / Cmd+Enter,
+  Cmd+C in the grid and in the editor, typing `--` and `'` in the editor, export through the save dialog, verify-full with no CA file.
+- tauri-driver does not support macOS, so the end-to-end suite stays on Linux.
 
 ## State
 Vertical slice is built, verified and confirmed running on Windows: connect, lazy tree, CodeMirror 6 SQL editor, streamed
@@ -33,16 +43,17 @@ query history (Ctrl+H), remembered tabs per server, version in the sidebar foote
 (click to copy bug-report details) and the connection in the title bar.
 
 Verified on Linux (PostgreSQL 16): 23 pg-core unit + 39 integration tests, 22 pg-profiles store tests + 12 history/workspace
-tests (+1 ignored real credential store), 2 src-tauri tests, 101 UI unit tests, svelte-check clean, 182/182 end-to-end checks.
+tests (+1 ignored real credential store), 2 src-tauri tests, 107 UI unit tests, svelte-check clean, 182/182 end-to-end checks.
 A 2,000,000-row export (143 MB) ran in 2.9 s with the engine's peak RSS at 5 MB.
 Not verified: Excel opening the exported CSV, Windows certificate store as trust source, real RDS / company CA, plans from other
 server versions (parser written against PG 16 JSON; PG 18 adds fields it ignores).
 
 ## Releases
-`.github/workflows/release.yml` builds on a Windows runner when a `v*` tag is pushed and attaches both installers to a
-**draft** release, so the assets are reviewed before anything is public. A guard step fails the run when the tag does not
+`.github/workflows/release.yml` builds on a Windows and then a macOS runner when a `v*` tag is pushed and attaches both
+Windows installers and the macOS disk image to one **draft** release, so the assets are reviewed before anything is public. A guard step fails the run when the tag does not
 match the version in `src-tauri/tauri.conf.json`, which is what names the installer files; keep `package.json` and
-`src-tauri/Cargo.toml` in step with it when bumping. Releases are unsigned (see the Next list).
+`src-tauri/Cargo.toml` in step with it when bumping. Windows installers are unsigned and the
+macOS app is not notarized (see the Next list).
 
 ## Screenshots
 `e2e/screenshots.mjs` drives the real app through tauri-driver and writes `docs/img/*.png`; `e2e/demo.sql` is the
@@ -70,8 +81,8 @@ Windows (without xvfb) for the rendering users actually see.
 - Custom virtualized grid instead of TanStack Table/Virtual.
 - TLS: prefer/require encrypt without verification (libpq semantics). verify-ca = chain only; verify-full = chain + host name.
   Verifying modes never fall back to plain text. CA file replaces the system store when given. No client certificates, no revocation.
-- Saved connections: settings in `%APPDATA%\dev.slon.app\profiles.json` (no secrets); password only if "Remember the password" is
-  ticked, stored in Windows Credential Manager (service `slon`, key `connection:<id>`); a blank password uses the saved one only
+- Saved connections: settings in `%APPDATA%\dev.slon.app\profiles.json` (macOS: `~/Library/Application Support/dev.slon.app`; no secrets); password only if "Remember the password" is
+  ticked, stored in Windows Credential Manager or macOS Keychain (service `slon`, key `connection:<id>`); a blank password uses the saved one only
   while host/port/user match; saves are atomic across file + credential store.
 - Debug builds accept `SLON_MEMORY_SECRETS=1` (E2E never touches a real vault) and `SLON_EXPORT_DIR` (skips the native save dialog).
 - Copy format: tab-separated, quoted when needed; single cell verbatim; NULL copies as empty. Grid drags use mouse events.
@@ -103,4 +114,4 @@ Windows (without xvfb) for the rendering users actually see.
 ## Next
 Inserting rows in the grid, copy as INSERT/JSON, client certificates, import/export of saved
 connections, EXPLAIN options (VERBOSE, SETTINGS, text view), comparing two plans, grants/rules/policies in table properties,
-autocomplete for CTEs/functions/types, code signing for the installers.
+autocomplete for CTEs/functions/types, code signing for the Windows installers, notarization for macOS.

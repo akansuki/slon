@@ -1,8 +1,8 @@
 # Slon
 
-A small, fast PostgreSQL client for Windows. Rust backend, TypeScript/Svelte frontend, packaged with
-[Tauri 2](https://tauri.app). It uses the WebView2 runtime that Windows already ships, so the
-installer is about 2 MB and there is no bundled browser.
+A small, fast PostgreSQL client for Windows and macOS. Rust backend, TypeScript/Svelte frontend, packaged with
+[Tauri 2](https://tauri.app). It uses the web view the system already has (WebView2 on Windows,
+WebKit on macOS), so the Windows installer is about 2 MB and there is no bundled browser.
 
 The name is Serbian for *elephant*.
 
@@ -12,8 +12,8 @@ This is a **vertical slice**, not a pgAdmin clone. It does these things and trie
 
 | | |
 |---|---|
-| Connect | host, port, database, user, password; SSL modes including **certificate verification** (`verify-ca`, `verify-full`, CA file or Windows certificate store); structured errors (message, detail, hint, SQLSTATE) |
-| Saved connections | named profiles; passwords in the OS credential store, never in a file |
+| Connect | host, port, database, user, password; SSL modes including **certificate verification** (`verify-ca`, `verify-full`, CA file or the system's certificate store); structured errors (message, detail, hint, SQLSTATE) |
+| Saved connections | named profiles; passwords in the Windows Credential Manager or macOS Keychain, never in a file |
 | Browse | lazy tree of databases → schemas → tables / views; expand a table for **columns, indexes, constraints, triggers and sequences**; right-click for a **CREATE script**, a SELECT template, or to browse the first rows |
 | Edit | CodeMirror 6 editor with PostgreSQL syntax highlighting; `Ctrl+Enter` / `F5` runs, a selection runs alone; **schema-aware autocomplete** |
 | Results | virtualized grid, type-aware **client-side sorting**, streamed in batches; cell and row **selection and copy** (tab-separated, pastes into Excel); **resizable columns** |
@@ -22,7 +22,7 @@ This is a **vertical slice**, not a pgAdmin clone. It does these things and trie
 | Export | the grid's rows as **CSV, TSV, JSON or JSON Lines**, in the sorted order shown — or **Export all rows** to stream a whole result past the 100,000-row grid limit straight to disk |
 | Edit | switch on **Edit** and type into a cell: one UPDATE, guarded against a row someone else changed; Ctrl+0 writes NULL |
 | Delete | select whole rows and **delete them without writing SQL** — only where the rows trace back to one table with a primary key; the exact statement is shown first and rolled back unless it matches |
-| History | every statement you ran, searchable, reopened in a tab (`Ctrl+H`); password-looking statements are never recorded |
+| History | every statement you ran, searchable, reopened in a tab (`Ctrl+H`, on a Mac `⌘Y`); password-looking statements are never recorded |
 | Tabs | multiple query tabs, one dedicated connection each; real server-side **cancellation**; tabs come back when you reconnect to the same server |
 
 <table>
@@ -33,15 +33,28 @@ This is a **vertical slice**, not a pgAdmin clone. It does these things and trie
 </tr>
 </table>
 
+On a Mac, use `⌘` wherever this page says `Ctrl`.
+
 ## Install
 
-Download the installer from [Releases](../../releases) and run it:
+Download from [Releases](../../releases).
+
+### Windows
 
 - **`Slon_<version>_x64-setup.exe`** (NSIS) installs for the current user and needs no admin rights. Use this one.
 - **`Slon_<version>_x64_en-US.msi`** installs per machine and needs admin rights. Use it for managed rollouts.
 
-The binaries are not code-signed yet, so Windows SmartScreen will warn the first time. Choose
+The installers are not code-signed yet, so Windows SmartScreen will warn the first time. Choose
 *More info* → *Run anyway*.
+
+### macOS
+
+**`Slon_<version>_universal.dmg`** runs on Apple Silicon and Intel, macOS 13 or later. Open it and drag
+Slon to Applications.
+
+The app is not notarized by Apple yet, so macOS blocks it the first time. Open it once, dismiss the
+warning, then go to *System Settings* → *Privacy & Security* and choose *Open Anyway*. After an update,
+macOS may also ask again before Slon can read a password you saved in the Keychain.
 
 ## Build from source
 
@@ -52,6 +65,14 @@ tools, and Node 20+. WebView2 ships with Windows 10/11.
 npm install
 npm run tauri dev       # development, hot reload
 npm run tauri build     # installers (NSIS + MSI) under target\release\bundle
+```
+
+On macOS, install the Xcode command line tools (`xcode-select --install`). For the disk image that is
+released, covering both kinds of Mac:
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run tauri build -- --target universal-apple-darwin
 ```
 
 On Linux, install the Tauri system packages first (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`,
@@ -109,7 +130,7 @@ scripts/          test-db.sh starts a throwaway PostgreSQL cluster for the tests
 - Copy as INSERT/JSON
 - Autocomplete for CTEs/subqueries, functions and types
 - Grants, rules, policies in table properties
-- Code-signed installers
+- Code-signed Windows installers, notarized macOS app
 
 ## License
 

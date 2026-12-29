@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import Icon from './Icon.svelte';
   import { toPgError } from './api';
+  import { certificateStore, passwordStore } from './platform';
   import { profiles } from './profiles.svelte';
   import { app, loadLastConnection } from './store.svelte';
   import type { PgError, Profile, SslMode } from './types';
@@ -244,7 +245,7 @@
             <span>CA certificate file <span class="opt">(PEM, optional)</span></span>
             <input
               bind:value={sslRootCert}
-              placeholder="Empty = use the Windows certificate store"
+              placeholder={`Empty = use ${certificateStore()}`}
               spellcheck="false"
               autocomplete="off"
               data-testid="root-cert"
@@ -264,7 +265,7 @@
         <label class="check" class:off={!save}>
           <input type="checkbox" bind:checked={remember} disabled={!save} data-testid="remember-password" />
           Remember the password
-          <span class="opt">in the Windows Credential Manager</span>
+          <span class="opt">in {passwordStore()}</span>
         </label>
       </div>
 
