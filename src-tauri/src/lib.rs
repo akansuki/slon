@@ -8,6 +8,7 @@ use pg_profiles::{
     ProfileStore, SecretStore, Workspace, WorkspaceStore,
 };
 mod export;
+mod macos;
 
 use serde::Serialize;
 use tauri::{ipc::Channel, Manager, State};
@@ -41,7 +42,8 @@ fn set_window_title(app: tauri::AppHandle, title: String) {
     }
 }
 
-/// Name under which passwords appear in the Windows Credential Manager.
+/// Name under which passwords appear in the system's credential store (Windows Credential
+/// Manager, macOS Keychain).
 const CREDENTIAL_SERVICE: &str = "slon";
 
 struct AppState {
@@ -355,7 +357,14 @@ async fn cancel_query(state: State<'_, AppState>, tab_id: u64) -> Result<(), PgE
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    #[cfg(target_os = "macos")]
+    macos::keep_typed_text();
+
+    let mut builder = tauri::Builder::default();
+    if cfg!(target_os = "macos") {
+        builder = builder.menu(macos::menu);
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .manage(export::Exports::default())
         .setup(|app| {

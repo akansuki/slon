@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMod, shortcut } from './platform';
   import { nextSort, sortedOrder, type SortSpec } from './sort';
   import {
     copyText,
@@ -208,7 +209,7 @@
     } else if (e.key === 'Escape') {
       e.preventDefault();
       edit = null;
-    } else if (e.key === '0' && (e.ctrlKey || e.metaKey)) {
+    } else if (e.key === '0' && isMod(e)) {
       // The only way to tell the grid "NULL" rather than an empty string.
       e.preventDefault();
       edit = { ...edit, isNull: !edit.isNull, draft: '' };
@@ -367,7 +368,7 @@
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    const mod = e.ctrlKey || e.metaKey;
+    const mod = isMod(e);
     const key = e.key;
     if (mod && key.toLowerCase() === 'c') {
       if (range) {
@@ -524,7 +525,7 @@
                     use:openEditor
                     readonly={edit.saving}
                     value={edit.isNull ? 'NULL' : edit.draft}
-                    title="Enter saves, Escape cancels, Ctrl+0 sets NULL"
+                    title={`Enter saves, Escape cancels, ${shortcut('Mod+0')} sets NULL`}
                     data-testid="cell-editor"
                     oninput={(e) => (edit = { ...edit!, draft: e.currentTarget.value, isNull: false })}
                     onkeydown={editKey}
@@ -546,10 +547,10 @@
   {#if menu}
     <div class="ctxmenu" style:left="{menu.x}px" style:top="{menu.y}px" role="menu">
       <button role="menuitem" data-testid="ctx-copy" onclick={() => { closeMenu(); void copy(false); }}>
-        Copy <kbd>Ctrl+C</kbd>
+        Copy <kbd>{shortcut('Mod+C')}</kbd>
       </button>
       <button role="menuitem" data-testid="ctx-copy-headers" onclick={() => { closeMenu(); void copy(true); }}>
-        Copy with headers <kbd>Ctrl+Shift+C</kbd>
+        Copy with headers <kbd>{shortcut('Mod+Shift+C')}</kbd>
       </button>
     </div>
   {/if}

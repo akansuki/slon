@@ -7,6 +7,7 @@
   import { clampSidebar, parseStoredSidebar, SIDEBAR_DEFAULT, SIDEBAR_KEY, SIDEBAR_MIN, sidebarMax } from './lib/layout';
   import { onMount } from 'svelte';
   import { serverLabel, versionLabel } from './lib/about';
+  import { historyKey, isMod, shortcut } from './lib/platform';
   import { app } from './lib/store.svelte';
 
   // Remembered between runs. Storage can be unavailable (private mode, blocked), so every access
@@ -100,11 +101,11 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (!app.connection || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+    if (!app.connection || !isMod(e) || e.shiftKey || e.altKey) return;
     if (e.key === 't') {
       e.preventDefault();
       app.newTab();
-    } else if (e.key === 'h') {
+    } else if (e.key === historyKey()) {
       e.preventDefault();
       app.historyOpen = !app.historyOpen;
     } else if (e.key === 'w' && app.activeKey !== null) {
@@ -175,7 +176,7 @@
             <span class="title">{t.title}</span>
             <button
               class="ghost close"
-              title="Close tab (Ctrl+W)"
+              title={`Close tab (${shortcut('Mod+W')})`}
               onclick={(e) => {
                 e.stopPropagation();
                 void app.closeTab(t.key);
@@ -185,14 +186,14 @@
             </button>
           </div>
         {/each}
-        <button class="ghost add" title="New query tab (Ctrl+T)" onclick={() => app.newTab()}>
+        <button class="ghost add" title={`New query tab (${shortcut('Mod+T')})`} onclick={() => app.newTab()}>
           <Icon name="plus" size={14} />
         </button>
         <span class="grow"></span>
         <button
           class="ghost historybtn"
           class:on={app.historyOpen}
-          title="Query history (Ctrl+H)"
+          title={`Query history (${shortcut(`Mod+${historyKey().toUpperCase()}`)})`}
           onclick={() => (app.historyOpen = !app.historyOpen)}
           data-testid="history-open"
         >

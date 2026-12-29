@@ -41,3 +41,38 @@ jobs:
       - run: cargo test -p pg-core
         env:
           SLON_REQUIRE_DB: 1
+
+  # The only place macOS code is compiled before a release. The disk image is kept so a
+  # change can be tried on a real Mac without tagging anything.
+  macos:
+    name: macOS (app builds, unit tests)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm run build
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test -p slon -p pg-profiles
+      - run: npm run tauri build -- --target universal-apple-darwin
+      # What ships is the app inside the disk image, so that is what gets checked: a valid
+      # signature (Apple Silicon will not start the app without one) and both processors.
+      - name: Check the app in the disk image
+        run: |
+          hdiutil attach target/universal-apple-darwin/release/bundle/dmg/*.dmg -nobrowse -mountpoint /tmp/slon
+          codesign --verify --strict --verbose=2 /tmp/slon/Slon.app
+          lipo /tmp/slon/Slon.app/Contents/MacOS/slon -verify_arch arm64 x86_64
+          hdiutil detach /tmp/slon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slon-macos
+          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
